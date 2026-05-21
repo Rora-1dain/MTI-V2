@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="id" class="light">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MTI — Tips & Informasi Kesehatan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    * { font-family: 'DM Sans', sans-serif; }
+    h1, h2, h3, .font-display { font-family: 'Lora', serif; }
+
+    :root {
+      --bg: #f0fdf4; --nav-bg: rgba(255,255,255,0.92);
+      --card-bg: #ffffff; --card-border: #dcfce7;
+      --text-main: #14532d; --text-sub: #166534;
+      --text-body: #374151; --text-muted: #6b7280;
+      --green: #16a34a; --green-light: #dcfce7;
+      --tag-bg: #f0fdf4; --input-bg: #f0fdf4; --input-border: #bbf7d0;
+    }
+   html.dark {
+      --bg: #080f0a;
+      --nav-bg: rgba(10,18,12,0.97);
+      --card-bg: #0e1a10;
+      --card-border: rgba(74,222,128,0.10);
+      --text-main: #d1fae5;
+      --text-sub: #6ee7b7;
+      --text-body: #a7f3d0;
+      --text-muted: #4b9e6e;
+      --green: #34d399;
+      --green-light: rgba(52,211,153,0.08);
+      --tag-bg: rgba(52,211,153,0.06);
+      --input-bg: rgba(10,18,12,0.90);
+      --input-border: rgba(52,211,153,0.18);
+    }
+
+    body { background: var(--bg); color: var(--text-body); transition: background 0.3s, color 0.3s; margin: 0; }
+
+    /* ===== SIDEBAR ===== */
+    #sidebar-overlay {
+      position: fixed; inset: 0; z-index: 90;
+      background: rgba(0,0,0,0.4);
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.3s;
+    }
+    #sidebar-overlay.active { opacity: 1; pointer-events: all; }
+
+    #sidebar {
+      position: fixed; left: 0; top: 0;
+      height: 100vh; width: 280px; z-index: 95;
+      background: var(--card-bg);
+      border-right: 1px solid var(--card-border);
+      display: flex; flex-direction: column;
+      box-shadow: 15px 0 30px rgba(0,0,0,0.1);
+      transform: translateX(-100%);
+      transition: transform 0.35s cubic-bezier(0.4,0,0.2,1);
+    }
+    #sidebar.open { transform: translateX(0); }
+
+    /* ===== NAVBAR ===== */
+    nav {
+      background: var(--nav-bg);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--card-border);
+      position: sticky; top: 0; z-index: 40;
+    }
+
+    .hamburger-btn {
+      width: 40px; height: 40px;
+      border-radius: 12px;
+      border: 1.5px solid var(--card-border);
+      background: var(--tag-bg);
+      color: var(--green);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: all 0.2s;
+      flex-shrink: 0;
+    }
+    .hamburger-btn:hover { background: var(--green-light); border-color: var(--green); }
+
+    .hero-gradient { background: linear-gradient(135deg, #16a34a 0%, #15803d 50%, #14532d 100%); position: relative; overflow: hidden; }
+    html.dark .hero-gradient { background: linear-gradient(135deg, #052e16 0%, #14532d 60%, #166534 100%); }
+
+    .tip-card { background: var(--card-bg); border: 1px solid var(--card-border); transition: all 0.25s; box-shadow: 0 2px 12px rgba(22,163,74,0.06); }
+    .tip-card:hover { transform: translateY(-4px); border-color: #86efac; box-shadow: 0 12px 32px rgba(22,163,74,0.14); }
+    .card-icon { width: 52px; height: 52px; background: var(--green-light); border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; flex-shrink: 0; }
+    .tag-badge { background: var(--tag-bg); color: var(--green); border: 1px solid var(--card-border); font-size: 0.7rem; font-weight: 600; padding: 2px 10px; border-radius: 99px; }
+    .source-badge { background: rgba(22,163,74,0.10); color: var(--green); font-size: 0.68rem; font-weight: 600; padding: 2px 8px; border-radius: 6px; }
+
+    .search-input { background: var(--input-bg); border: 1.5px solid var(--input-border); color: var(--text-main); transition: all 0.2s; }
+    .search-input:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 3px rgba(22,163,74,0.12); }
+    .search-input::placeholder { color: var(--text-muted); }
+
+    .filter-btn { background: var(--tag-bg); border: 1.5px solid var(--card-border); color: var(--text-sub); transition: all 0.2s; font-size: 0.8rem; font-weight: 600; padding: 6px 16px; border-radius: 99px; white-space: nowrap; text-decoration: none; display: inline-block; }
+    .filter-btn:hover { border-color: var(--green); color: var(--green); }
+    .filter-btn.active { background: var(--green); border-color: var(--green); color: #fff; }
+
+    .modal-overlay { position: fixed; inset: 0; z-index: 1000; background: rgba(5,46,22,0.55); backdrop-filter: blur(6px); display: none; align-items: center; justify-content: center; padding: 16px; }
+    .modal-overlay.open { display: flex; }
+    .modal-box { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 24px; max-width: 680px; width: 100%; max-height: 90vh; overflow-y: auto; animation: popIn 0.22s ease; }
+    @keyframes popIn { from { transform: scale(0.93); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+    .link-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 10px; font-size: 0.8rem; font-weight: 700; background: var(--green); color: #fff; text-decoration: none; transition: all 0.2s; }
+    .link-btn:hover { opacity: 0.88; transform: translateY(-1px); }
+
+    .stat-pill { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); border-radius: 99px; padding: 6px 16px; color: #fff; font-size: 0.8rem; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+    .fade-up { opacity: 0; transform: translateY(20px); transition: 0.4s ease; }
+    .fade-up.visible { opacity: 1; transform: translateY(0); }
+
+    .toast { position: fixed; bottom: 24px; right: 24px; z-index: 2000; background: var(--green); color: #fff; padding: 12px 20px; border-radius: 14px; font-size: 0.85rem; font-weight: 600; transform: translateY(80px); opacity: 0; transition: all 0.3s; pointer-events: none; }
+    .toast.show { transform: translateY(0); opacity: 1; }
+
+    .bookmark-btn { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; border: 1.5px solid var(--card-border); background: var(--tag-bg); cursor: pointer; transition: all 0.2s; flex-shrink: 0; }
+    .bookmark-btn:hover { border-color: var(--green); }
+    .bookmark-btn.bookmarked { background: var(--green); border-color: var(--green); }
+    .bookmark-btn.bookmarked svg { stroke: #fff; }
+
+    .sidebar-link { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 16px; transition: all 0.2s; text-decoration: none; font-size: 0.9rem; font-weight: 500; color: var(--text-sub); cursor: pointer; border: none; background: none; width: 100%; text-align: left; }
+    .sidebar-link:hover { background: var(--green-light); color: var(--green); }
+    .sidebar-link.active { background: var(--green); color: #fff; }
+  </style>
+</head>
+<body>
+
+<!-- ===== SIDEBAR OVERLAY ===== -->
+<div id="sidebar-overlay" onclick="closeSidebar()"></div>
+
+<!-- ===== SIDEBAR ===== -->
+<aside id="sidebar">
+  <!-- Header -->
+  <div class="px-5 py-5 flex items-center justify-between" style="border-bottom: 1px solid var(--card-border)">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-2xl bg-green-100 flex items-center justify-center text-xl">🩺</div>
+      <div>
+        <h1 class="font-display font-bold text-base" style="color: var(--text-main)">MTI</h1>
+        <p class="text-xs" style="color: var(--text-muted)">Medical Tips & Info</p>
+      </div>
+    </div>
+    <button onclick="closeSidebar()" class="w-8 h-8 rounded-full flex items-center justify-center" style="background:var(--tag-bg);color:var(--text-muted)">✕</button>
+  </div>
+
+  <!-- User -->
+  <div class="px-5 py-4" style="border-bottom: 1px solid var(--card-border)">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-2xl bg-green-600 text-white flex items-center justify-center font-bold text-lg">
+        {{ request.user.username|first|upper }}
+      </div>
+      <div>
+        <p class="font-semibold text-sm" style="color: var(--text-main)">{{ request.user.username }}</p>
+        <p class="text-xs" style="color: var(--text-muted)">{% if request.user.is_superuser %}Admin{% else %}User{% endif %}</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Menu -->
+  <div class="p-4 space-y-1 flex-1 overflow-y-auto">
+    <a href="{% url 'home' %}" class="sidebar-link active">
+      <span class="text-lg">🏠</span> Dashboard
+      <span id="sidebar-bm-count" class="ml-auto text-xs font-bold px-2 py-0.5 rounded-full" style="background:var(--green-light);color:var(--green)"></span>
+    </a>
+    <a href="{% url 'food_substitute' %}" class="sidebar-link">
+      <span class="text-lg">🥗</span> Food Substitute
+    </a>
+    {% if request.user.is_superuser %}
+    <a href="/admin/" target="_blank" class="sidebar-link">
+      <span class="text-lg">⚙️</span> Admin Panel
+    </a>
+    {% endif %}
+  </div>
+
+  <!-- Footer -->
+  <div class="p-4 space-y-2" style="border-top: 1px solid var(--card-border)">
+    <button onclick="toggleDark()" class="sidebar-link w-full">
+      <span id="sidebar-moon" class="text-lg">🌙</span>
+      <span>Dark Mode</span>
+      <span id="dark-status" class="ml-auto text-xs" style="color:var(--text-muted)">Off</span>
+    </button>
+    <a href="{% url 'logout' %}" class="flex items-center gap-3 px-4 py-3 rounded-2xl border text-sm font-semibold transition" style="border-color:#fecaca;color:#ef4444">
+      <span>🚪</span> Keluar
+    </a>
+  </div>
+</aside>
+
+<!-- ===== MAIN ===== -->
+<div class="min-h-screen">
+
+  <!-- NAVBAR -->
+  <nav>
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center gap-3">
+
+      <!-- Hamburger Button -->
+      <button onclick="openSidebar()" class="hamburger-btn" aria-label="Menu">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+        </svg>
+      </button>
+
+      <!-- Logo -->
+      <div class="flex items-center gap-2 flex-1">
+        <div class="w-8 h-8 rounded-xl bg-green-100 flex items-center justify-center text-lg">🩺</div>
+        <span class="font-display font-bold text-base sm:text-lg" style="color: var(--text-main)">MTI</span>
+        <span class="hidden sm:block text-sm font-medium" style="color:var(--text-muted)">— medical tips & information</span>
+      </div>
+
+      <!-- Right -->
+      <div class="flex items-center gap-2">
+        <span class="hidden sm:block text-sm font-medium" style="color: var(--text-sub)">
+          Halo, <strong>{{ request.user.username }}</strong>
+        </span>
+        <button onclick="toggleDark()" class="hamburger-btn" title="Toggle Dark Mode">
+          <svg id="icon-moon" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12.79A9 9 0 1111.21 3a7 7 0 009.79 9.79z"/></svg>
+          <svg id="icon-sun" class="w-4 h-4 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707M17.657 17.657l-.707-.707M6.343 6.343l-.707-.707M12 8a4 4 0 100 8 4 4 0 000-8z"/></svg>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <section class="hero-gradient py-16 px-4">
+    <div class="max-w-6xl mx-auto relative z-10 text-center">
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/15 text-white text-sm font-medium mb-4 border border-white/20">
+        <span>💚</span> Platform Kesehatan Terpercaya
+      </div>
+      <h1 class="font-display text-4xl sm:text-5xl font-bold text-white mb-4 leading-tight">Tips & Informasi<br/>Kesehatan Terbaik</h1>
+      <p class="text-green-100 text-base max-w-xl mx-auto mb-8">Panduan kesehatan berbasis ilmu pengetahuan untuk hidup lebih sehat dan berkualitas.</p>
+      <div class="flex flex-wrap justify-center gap-3">
+        <div class="stat-pill">📋 {{ total }} Artikel</div>
+        <div class="stat-pill">🏥 9 Kategori</div>
+        <div class="stat-pill">✅ Terverifikasi</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTENT -->
+  <div class="max-w-6xl mx-auto px-4 py-8">
+
+    <!-- SEARCH -->
+    <form method="GET" action="{% url 'home' %}" id="searchForm" class="mb-6">
+      <input type="hidden" name="category" value="{{ selected_category }}"/>
+      <div class="relative max-w-lg mx-auto">
+        <svg class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4" style="color:var(--text-muted)" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+        </svg>
+        <input type="text" name="q" value="{{ query }}" id="searchInput" placeholder="Cari tips kesehatan…"
+          class="search-input w-full pl-11 pr-4 py-3.5 rounded-2xl text-sm" autocomplete="off"/>
+        {% if query %}
+        <a href="{% url 'home' %}?category={{ selected_category }}" class="absolute right-4 top-1/2 -translate-y-1/2" style="color:var(--text-muted)">✕</a>
+        {% endif %}
+      </div>
+    </form>
+
+    <!-- TABS -->
+    <div class="flex gap-2 justify-center mb-5">
+      <button onclick="setView('all')" id="tab-all" class="filter-btn active">📋 Semua</button>
+      <button onclick="setView('trending')" id="tab-trending" class="filter-btn">🔥 Trending</button>
+      <button onclick="setView('bookmarks')" id="tab-bookmarks" class="filter-btn">🔖 Bookmark <span id="bookmark-count">0</span></button>
+    </div>
+
+    <!-- CATEGORY FILTER -->
+    <div class="flex flex-wrap gap-2 justify-center mb-8" id="categoryFilter">
+      {% for cat in categories %}
+      <a href="?category={{ cat }}{% if query %}&q={{ query }}{% endif %}"
+         class="filter-btn {% if selected_category == cat %}active{% endif %}">{{ cat }}</a>
+      {% endfor %}
+    </div>
+
+    <p class="text-sm mb-4" style="color:var(--text-muted)">
+      Menampilkan <strong style="color:var(--green)" id="result-count">{{ total }}</strong> artikel
+      {% if query %}untuk "<em>{{ query }}</em>"{% endif %}
+    </p>
+
+    <!-- CARDS GRID -->
+    <div id="cardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      {% for tip in tips %}
+      <div class="tip-card fade-up rounded-2xl p-5" data-id="{{ tip.id }}">
+        <div class="flex items-start gap-3 mb-3">
+          <div class="card-icon">{{ tip.icon }}</div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-2 mb-1 flex-wrap">
+              <span class="tag-badge">{{ tip.tag }}</span>
+              {% if tip.source %}<span class="source-badge">🔗 {{ tip.source }}</span>{% endif %}
+            </div>
+            <p class="text-xs" style="color:var(--text-muted)">{{ tip.date }}</p>
+          </div>
+          <button class="bookmark-btn" onclick="toggleBookmark(event, {{ tip.id }})" id="bm-{{ tip.id }}">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-4-7 4V5z"/>
+            </svg>
+          </button>
+        </div>
+        <h3 class="font-bold text-base mb-2 leading-snug" style="color:var(--text-main); font-family:'Lora',serif">{{ tip.title }}</h3>
+        <p class="text-sm mb-4 leading-relaxed" style="color:var(--text-body)">{{ tip.excerpt }}</p>
+        <div class="flex items-center justify-between pt-3" style="border-top: 1px solid var(--card-border)">
+          <div class="flex gap-3 text-xs" style="color:var(--text-muted)">
+            <span>👁 {{ tip.views }}</span>
+            <span>❤️ {{ tip.likes }}</span>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="openModal({{ tip.id }})" class="filter-btn" style="padding:4px 12px;font-size:0.75rem">Detail</button>
+            {% if tip.link %}
+            <a href="{{ tip.link }}" target="_blank" rel="noopener" class="link-btn" style="padding:4px 12px;font-size:0.75rem">Baca ↗</a>
+            {% else %}
+            <span class="filter-btn" style="padding:4px 12px;font-size:0.75rem;opacity:0.5;cursor:default">Belum ada link</span>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- EMPTY STATE -->
+    <div id="emptyState" class="text-center py-20 hidden" style="color:var(--text-muted)">
+      <div class="text-5xl mb-4" id="emptyIcon">🔍</div>
+      <h3 class="font-display text-xl font-semibold mb-2" style="color:var(--text-main)" id="emptyTitle">Tidak ditemukan</h3>
+      <p class="text-sm" id="emptyMsg">Coba kata kunci lain.</p>
+      <a href="{% url 'home' %}" class="inline-block mt-5 px-6 py-2.5 rounded-xl text-white text-sm font-semibold" style="background:var(--green)">Tampilkan semua</a>
+    </div>
+  </div>
+
+  <footer class="py-8 text-center text-xs border-t" style="border-color:var(--card-border);color:var(--text-muted)">
+    © 2026 MTI. Informasi kesehatan bukan pengganti konsultasi dokter.
+  </footer>
+</div>
+
+<!-- ===== MODAL ===== -->
+<div id="modal" class="modal-overlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal-box p-8">
+    <div class="flex items-start justify-between mb-4">
+      <div class="flex items-center gap-3">
+        <div class="card-icon" id="modalIcon"></div>
+        <div>
+          <div class="flex items-center gap-2 mb-1">
+            <span class="tag-badge" id="modalTag"></span>
+            <span class="source-badge" id="modalSource"></span>
+          </div>
+          <p class="text-xs" style="color:var(--text-muted)" id="modalDate"></p>
+        </div>
+      </div>
+      <button onclick="closeModal()" class="w-8 h-8 rounded-full flex items-center justify-center text-lg" style="color:var(--text-muted)">✕</button>
+    </div>
+    <h2 class="text-xl font-bold mb-4" style="color:var(--text-main);font-family:'Lora',serif" id="modalTitle"></h2>
+    <div id="modalContent"></div>
+    <div class="mt-5 pt-4" style="border-top:1px solid var(--card-border)">
+      <p class="text-xs" style="color:var(--text-muted)">💡 Selalu konsultasikan kondisi kesehatan Anda dengan profesional medis.</p>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+const tipsData = {{ tips_json|safe }};
+let currentView = 'all';
+
+// ===== SIDEBAR =====
+function openSidebar() {
+  document.getElementById('sidebar').classList.add('open');
+  document.getElementById('sidebar-overlay').classList.add('active');
+  document.body.style.overflow = 'hidden';
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebar-overlay').classList.remove('active');
+  document.body.style.overflow = '';
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeSidebar(); closeModal(); } });
+
+// ===== MODAL =====
+function openModal(id) {
+  const tip = tipsData.find(t => t.id === id);
+  if (!tip) return;
+  document.getElementById('modalIcon').textContent = tip.icon;
+  document.getElementById('modalTag').textContent = tip.tag;
+  document.getElementById('modalSource').textContent = tip.source ? '🔗 ' + tip.source : '';
+  document.getElementById('modalDate').textContent = tip.date;
+  document.getElementById('modalTitle').textContent = tip.title;
+  const modalContent = document.getElementById('modalContent');
+  if (tip.link && tip.link.length > 5) {
+    modalContent.innerHTML = `
+      <div style="margin-bottom:12px;padding:10px 14px;background:var(--green-light);border-radius:10px;font-size:12px;color:var(--text-sub);border:1px solid var(--card-border)">
+        🌐 Sumber: <strong>${tip.source || 'Artikel Eksternal'}</strong>
+      </div>
+      <div style="width:100%;height:55vh;border-radius:14px;overflow:hidden;border:1px solid var(--card-border)">
+        <iframe src="${tip.link}" style="width:100%;height:100%;border:none" loading="lazy"></iframe>
+      </div>
+      <div style="margin-top:14px;display:flex;align-items:center;justify-content:space-between">
+        <p style="font-size:11px;color:var(--text-muted)">Beberapa situs mungkin membatasi pratinjau langsung.</p>
+        <a href="${tip.link}" target="_blank" rel="noopener" class="link-btn">Buka Artikel Asli ↗</a>
+      </div>`;
+  } else {
+    modalContent.innerHTML = `<p style="white-space:pre-line;line-height:1.7;font-size:14px;color:var(--text-body)">${tip.content}</p>`;
+  }
+  document.getElementById('modal').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeModal() {
+  document.getElementById('modal').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+// ===== BOOKMARK =====
+function getBookmarks() { try { return JSON.parse(localStorage.getItem('medicare_bookmarks') || '[]'); } catch { return []; } }
+function saveBookmarks(bm) { localStorage.setItem('medicare_bookmarks', JSON.stringify(bm)); }
+function toggleBookmark(e, id) {
+  e.stopPropagation();
+  let bm = getBookmarks();
+  const tip = tipsData.find(t => t.id === id);
+  if (bm.includes(id)) { bm = bm.filter(x => x !== id); showToast('Bookmark dihapus'); }
+  else { bm.push(id); showToast('🔖 Disimpan: ' + tip.title); }
+  saveBookmarks(bm); updateBookmarkUI();
+}
+function updateBookmarkUI() {
+  const bm = getBookmarks();
+  document.getElementById('bookmark-count').textContent = bm.length;
+  document.getElementById('sidebar-bm-count').textContent = bm.length;
+  tipsData.forEach(tip => {
+    const btn = document.getElementById('bm-' + tip.id);
+    if (btn) btn.classList.toggle('bookmarked', bm.includes(tip.id));
+  });
+}
+
+// ===== VIEW TABS =====
+function setView(view) {
+  currentView = view;
+  ['all','trending','bookmarks'].forEach(v => {
+    const btn = document.getElementById('tab-' + v);
+    if (btn) btn.classList.toggle('active', v === view);
+  });
+  document.getElementById('categoryFilter').style.display = view === 'all' ? '' : 'none';
+  if (view === 'all') {
+    document.querySelectorAll('.tip-card').forEach(c => c.style.display = '');
+    document.getElementById('emptyState').classList.add('hidden');
+    document.getElementById('cardsGrid').style.display = '';
+  } else if (view === 'trending') {
+    const scored = [...tipsData].sort((a,b) => (b.views*0.6+b.likes*0.4)-(a.views*0.6+a.likes*0.4));
+    renderCards(scored);
+  } else if (view === 'bookmarks') {
+    const bm = getBookmarks();
+    if (bm.length === 0) {
+      document.getElementById('cardsGrid').innerHTML = '';
+      document.getElementById('cardsGrid').style.display = 'none';
+      const es = document.getElementById('emptyState'); es.classList.remove('hidden');
+      document.getElementById('emptyIcon').textContent = '🔖';
+      document.getElementById('emptyTitle').textContent = 'Belum ada bookmark';
+      document.getElementById('emptyMsg').textContent = 'Klik ikon bookmark pada artikel untuk menyimpannya.';
+    } else { renderCards(tipsData.filter(t => bm.includes(t.id))); }
+  }
+}
+
+function renderCards(tips) {
+  const grid = document.getElementById('cardsGrid');
+  const bm = getBookmarks();
+  grid.style.display = ''; document.getElementById('emptyState').classList.add('hidden');
+  grid.innerHTML = tips.map(tip => `
+    <div class="tip-card fade-up rounded-2xl p-5">
+      <div class="flex items-start gap-3 mb-3">
+        <div class="card-icon">${tip.icon}</div>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-2 mb-1">
+            <span class="tag-badge">${tip.tag}</span>
+            ${tip.source ? `<span class="source-badge">🔗 ${tip.source}</span>` : ''}
+          </div>
+          <p class="text-xs" style="color:var(--text-muted)">${tip.date}</p>
+        </div>
+        <button class="bookmark-btn ${bm.includes(tip.id)?'bookmarked':''}" onclick="toggleBookmark(event,${tip.id})" id="bm-${tip.id}">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-4-7 4V5z"/></svg>
+        </button>
+      </div>
+      <h3 class="font-bold text-base mb-2 leading-snug" style="color:var(--text-main);font-family:'Lora',serif">${tip.title}</h3>
+      <p class="text-sm mb-4 leading-relaxed" style="color:var(--text-body)">${tip.tag} — artikel kesehatan pilihan</p>
+      <div class="flex items-center justify-between pt-3" style="border-top:1px solid var(--card-border)">
+        <div class="flex gap-3 text-xs" style="color:var(--text-muted)"><span>👁 ${tip.views}</span><span>❤️ ${tip.likes}</span></div>
+        <div class="flex gap-2">
+          <button onclick="openModal(${tip.id})" class="filter-btn" style="padding:4px 12px;font-size:0.75rem">Detail</button>
+          ${tip.link ? `<a href="${tip.link}" target="_blank" class="link-btn" style="padding:4px 12px;font-size:0.75rem">Baca ↗</a>`
+                     : `<span class="filter-btn" style="padding:4px 12px;font-size:0.75rem;opacity:0.5;cursor:default">Belum ada link</span>`}
+        </div>
+      </div>
+    </div>`).join('');
+  document.querySelectorAll('.fade-up').forEach((el,i) => setTimeout(()=>el.classList.add('visible'), i*60));
+  document.getElementById('result-count').textContent = tips.length;
+}
+
+// ===== SEARCH =====
+let debounceTimer;
+document.getElementById('searchInput').addEventListener('input', function() {
+  clearTimeout(debounceTimer);
+  debounceTimer = setTimeout(() => document.getElementById('searchForm').submit(), 500);
+});
+
+// ===== DARK MODE =====
+function toggleDark() {
+  const isDark = document.documentElement.classList.toggle('dark');
+  document.getElementById('icon-moon').classList.toggle('hidden', isDark);
+  document.getElementById('icon-sun').classList.toggle('hidden', !isDark);
+  document.getElementById('sidebar-moon').textContent = isDark ? '☀️' : '🌙';
+  document.getElementById('dark-status').textContent = isDark ? 'On' : 'Off';
+  localStorage.setItem('darkMode', isDark ? '1' : '0');
+}
+if (localStorage.getItem('darkMode') === '1') {
+  document.documentElement.classList.add('dark');
+  document.getElementById('icon-moon').classList.add('hidden');
+  document.getElementById('icon-sun').classList.remove('hidden');
+  document.getElementById('sidebar-moon').textContent = '☀️';
+  document.getElementById('dark-status').textContent = 'On';
+}
+
+// ===== TOAST =====
+function showToast(msg) {
+  const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ===== INIT =====
+document.addEventListener('DOMContentLoaded', () => {
+  updateBookmarkUI();
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach((e,i) => { if(e.isIntersecting){ setTimeout(()=>e.target.classList.add('visible'),i*60); observer.unobserve(e.target); } });
+  }, { threshold: 0.08 });
+  document.querySelectorAll('.fade-up').forEach(el => observer.observe(el));
+});
+</script>
+</body>
+</html>

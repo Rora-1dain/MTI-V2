@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="id" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Login — MTI</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    * { font-family: 'DM Sans', sans-serif; }
+    h1, h2 { font-family: 'Lora', serif; }
+
+    .leaf-bg {
+      position: fixed; inset: 0; z-index: 0;
+      background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 40%, #bbf7d0 100%);
+    }
+    html.dark .leaf-bg {
+      background: linear-gradient(135deg, #052e16 0%, #14532d 40%, #166534 100%);
+    }
+
+    .card-glass {
+      background: rgba(255,255,255,0.88);
+      backdrop-filter: blur(18px);
+      border: 1px solid rgba(22,163,74,0.18);
+      box-shadow: 0 8px 40px rgba(22,163,74,0.10), 0 2px 8px rgba(0,0,0,0.06);
+    }
+    html.dark .card-glass {
+      background: rgba(5,46,22,0.82);
+      border-color: rgba(74,222,128,0.18);
+    }
+
+    .input-field {
+      transition: all 0.2s; border: 1.5px solid #d1fae5; background: #f0fdf4;
+      width: 100%; padding: 12px 40px 12px 42px;
+      border-radius: 12px; font-size: 0.9rem; color: #14532d;
+    }
+    .input-field:focus { outline: none; border-color: #16a34a; background: #fff; box-shadow: 0 0 0 3px rgba(22,163,74,0.12); }
+    .input-field::placeholder { color: #9ca3af; }
+
+    html.dark .input-field { background: rgba(20,83,45,0.50); border-color: rgba(74,222,128,0.22); color: #dcfce7; }
+    html.dark .input-field::placeholder { color: #86efac; }
+    html.dark .input-field:focus { background: rgba(20,83,45,0.80); border-color: #4ade80; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+      transition: all 0.2s; box-shadow: 0 4px 14px rgba(22,163,74,0.30);
+      width: 100%; padding: 14px; border-radius: 12px;
+      color: white; font-weight: 700; font-size: 0.9rem; border: none; cursor: pointer;
+    }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(22,163,74,0.40); }
+
+    .pulse-ring { animation: pulseRing 2.4s ease-in-out infinite; }
+    @keyframes pulseRing { 0%, 100% { box-shadow: 0 0 0 0 rgba(22,163,74,0.30); } 50% { box-shadow: 0 0 0 14px rgba(22,163,74,0); } }
+    .float-icon { animation: floatY 3.5s ease-in-out infinite; }
+    @keyframes floatY { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+
+    .toggle-btn { position: fixed; top: 20px; right: 20px; z-index: 50; padding: 8px 14px; border-radius: 99px; background: white; border: 1px solid #d1fae5; color: #16a34a; font-size: 0.8rem; font-weight: 600; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    html.dark .toggle-btn { background: #0f2d1a; border-color: rgba(74,222,128,0.25); color: #4ade80; }
+
+    label { font-size: 0.85rem; font-weight: 600; color: #374151; display: block; margin-bottom: 6px; }
+    html.dark label { color: #86efac; }
+    html.dark .text-gray-600 { color: #86efac; }
+    html.dark .text-green-800 { color: #4ade80; }
+    html.dark .text-green-700 { color: #86efac; }
+    html.dark .text-gray-500 { color: #6ee7b7; }
+  </style>
+</head>
+<body class="min-h-screen flex items-center justify-center relative">
+
+  <div class="leaf-bg"></div>
+  <button onclick="toggleDark()" class="toggle-btn">🌙 Night</button>
+
+  <div class="relative z-10 w-full max-w-md mx-4">
+    <div class="card-glass rounded-3xl p-10">
+
+      <!-- Logo -->
+      <div class="flex flex-col items-center mb-8">
+        <div class="pulse-ring w-16 h-16 rounded-full bg-green-100 flex items-center justify-center mb-4">
+          <span class="float-icon text-3xl">🩺</span>
+        </div>
+        <h1 class="text-2xl font-bold text-green-800">MTI</h1>
+        <p class="text-green-700 text-sm mt-1 font-medium">Informasi & Tips Kesehatan Terpercaya</p>
+      </div>
+
+      <!-- Messages -->
+      {% if messages %}
+        {% for message in messages %}
+        <div class="mb-4 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm flex items-center gap-2">
+          <span>⚠️</span> {{ message }}
+        </div>
+        {% endfor %}
+      {% endif %}
+
+      <!-- Form -->
+      <form method="POST" action="{% url 'login' %}" class="space-y-5">
+        {% csrf_token %}
+
+        <div>
+          <label>Username</label>
+          <div class="relative">
+            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-green-500">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+            </span>
+            <input type="text" name="username" required placeholder="Masukkan username" class="input-field"/>
+          </div>
+        </div>
+
+        <div>
+          <label>Password</label>
+          <div class="relative">
+            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-green-500">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+            </span>
+            <input type="password" name="password" id="passwordInput" required placeholder="Masukkan password" class="input-field"/>
+            <button type="button" onclick="togglePassword()" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-green-400 hover:text-green-600 transition">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-primary mt-2">
+          Masuk ke MTI →
+        </button>
+      </form>
+
+      <!-- Divider -->
+      <div class="flex items-center gap-3 my-5">
+        <div class="flex-1 h-px" style="background:#d1fae5"></div>
+        <span class="text-xs text-gray-500">atau</span>
+        <div class="flex-1 h-px" style="background:#d1fae5"></div>
+      </div>
+
+      <!-- Link ke Register -->
+      <a href="{% url 'register' %}" class="block w-full py-3 rounded-xl text-center text-sm font-semibold border-2 transition hover:bg-green-50"
+         style="border-color:#16a34a;color:#16a34a">
+        Buat Akun Baru ✨
+      </a>
+
+      <p class="text-center text-xs text-gray-500 mt-4">
+        Belum punya akun? <a href="{% url 'register' %}" class="font-semibold text-green-700 hover:underline">Daftar gratis</a>
+      </p>
+    </div>
+    <p class="text-center text-xs text-green-700 mt-5 opacity-70">© 2025 MTI — Kesehatan adalah investasi terbaik</p>
+  </div>
+
+  <script>
+    function toggleDark() {
+      document.documentElement.classList.toggle('dark');
+      const isDark = document.documentElement.classList.contains('dark');
+      document.querySelector('.toggle-btn').textContent = isDark ? '☀️ Light' : '🌙 Night';
+      localStorage.setItem('darkMode', isDark ? '1' : '0');
+    }
+    if (localStorage.getItem('darkMode') === '1') {
+      document.documentElement.classList.add('dark');
+      document.querySelector('.toggle-btn').textContent = '☀️ Light';
+    }
+    function togglePassword() {
+      const input = document.getElementById('passwordInput');
+      input.type = input.type === 'password' ? 'text' : 'password';
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="id" class="light">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Food Substitute Finder — MTI</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    * { font-family: 'DM Sans', sans-serif; }
+    h1, h2, h3 { font-family: 'Lora', serif; }
+
+    :root {
+      --bg: #f0fdf4; --nav-bg: rgba(255,255,255,0.92);
+      --card-bg: #ffffff; --card-border: #dcfce7;
+      --text-main: #14532d; --text-sub: #166534;
+      --text-body: #374151; --text-muted: #6b7280;
+      --green: #16a34a; --green-light: #dcfce7;
+      --tag-bg: #f0fdf4; --input-bg: #f0fdf4; --input-border: #bbf7d0;
+    }
+  html.dark {
+        --bg: #080f0a;
+        --nav-bg: rgba(10,18,12,0.97);
+        --card-bg: #0e1a10;
+        --card-border: rgba(74,222,128,0.10);
+        --text-main: #d1fae5;
+        --text-sub: #6ee7b7;
+        --text-body: #a7f3d0;
+        --text-muted: #4b9e6e;
+        --green: #34d399;
+        --green-light: rgba(52,211,153,0.08);
+        --tag-bg: rgba(52,211,153,0.06);
+        --input-bg: rgba(10,18,12,0.90);
+        --input-border: rgba(52,211,153,0.18);
+      }
+    body { background: var(--bg); color: var(--text-body); margin: 0; }
+
+    /* ===== SIDEBAR — sama persis dengan home ===== */
+    #sidebar-overlay {
+      position: fixed; inset: 0; z-index: 90;
+      background: rgba(0,0,0,0.4);
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.3s;
+    }
+    #sidebar-overlay.active { opacity: 1; pointer-events: all; }
+
+    #sidebar {
+      position: fixed; left: 0; top: 0;
+      height: 100vh; width: 280px; z-index: 95;
+      background: var(--card-bg);
+      border-right: 1px solid var(--card-border);
+      display: flex; flex-direction: column;
+      box-shadow: 15px 0 30px rgba(0,0,0,0.1);
+      transform: translateX(-100%);
+      transition: transform 0.35s cubic-bezier(0.4,0,0.2,1);
+    }
+    #sidebar.open { transform: translateX(0); }
+
+    .sidebar-link {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 16px; border-radius: 16px;
+      transition: all 0.2s; text-decoration: none;
+      font-size: 0.9rem; font-weight: 500;
+      color: var(--text-sub); cursor: pointer;
+      border: none; background: none;
+      width: 100%; text-align: left;
+    }
+    .sidebar-link:hover { background: var(--green-light); color: var(--green); }
+    .sidebar-link.active { background: var(--green); color: #fff; }
+
+    /* ===== NAVBAR ===== */
+    nav {
+      background: var(--nav-bg); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--card-border);
+      position: sticky; top: 0; z-index: 40;
+    }
+
+    .hamburger-btn {
+      width: 40px; height: 40px; border-radius: 12px;
+      border: 1.5px solid var(--card-border);
+      background: var(--tag-bg); color: var(--green);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: all 0.2s; flex-shrink: 0;
+    }
+    .hamburger-btn:hover { background: var(--green-light); border-color: var(--green); }
+
+    .hero-gradient { background: linear-gradient(135deg, #16a34a 0%, #15803d 50%, #14532d 100%); }
+    html.dark .hero-gradient { background: linear-gradient(135deg, #052e16 0%, #14532d 60%, #166534 100%); }
+
+    .card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 20px; }
+
+    /* SEARCH */
+    .search-wrap { position: relative; max-width: 600px; margin: 0 auto; }
+    .search-box {
+      width: 100%; padding: 18px 60px 18px 56px;
+      background: var(--card-bg); border: 2px solid var(--card-border);
+      border-radius: 20px; font-size: 1rem; color: var(--text-main);
+      transition: all 0.2s; box-shadow: 0 4px 20px rgba(22,163,74,0.08);
+      box-sizing: border-box;
+    }
+    .search-box:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 4px rgba(22,163,74,0.12); }
+    .search-box::placeholder { color: var(--text-muted); }
+
+    /* SUGGESTIONS DROPDOWN */
+    .suggest-box {
+      position: absolute; top: calc(100% + 8px); left: 0; right: 0;
+      background: var(--card-bg); border: 1.5px solid var(--card-border);
+      border-radius: 16px; box-shadow: 0 8px 30px rgba(22,163,74,0.14);
+      z-index: 50; overflow: hidden; display: none;
+    }
+    .suggest-item {
+      padding: 12px 18px; display: flex; align-items: center; gap: 12px;
+      cursor: pointer; transition: background 0.15s; font-size: 0.9rem;
+    }
+    .suggest-item:hover { background: var(--green-light); }
+
+    /* RESULT CARD */
+    .result-card {
+      background: var(--card-bg); border: 1px solid var(--card-border);
+      border-radius: 18px; padding: 20px 24px;
+      animation: slideUp 0.3s ease; transition: all 0.2s;
+    }
+    .result-card:hover { transform: translateY(-3px); box-shadow: 0 10px 28px rgba(22,163,74,0.12); border-color: #86efac; }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+
+    .arrow-box { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .food-pill {
+      display: flex; align-items: center; gap: 8px;
+      padding: 10px 16px; border-radius: 12px; font-weight: 700; font-size: 1rem;
+    }
+    .food-pill.original { background: #fef2f2; color: #dc2626; border: 1.5px solid #fecaca; }
+    .food-pill.alt { background: var(--green-light); color: var(--green); border: 1.5px solid var(--card-border); }
+    html.dark .food-pill.original { background: rgba(220,38,38,0.15); border-color: rgba(220,38,38,0.30); }
+
+    .benefit-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 12px; border-radius: 99px; font-size: 0.75rem; font-weight: 700;
+      background: var(--green-light); color: var(--green); border: 1px solid var(--card-border);
+    }
+
+    .cal-negative { color: #16a34a; font-weight: 700; }
+    .cal-positive { color: #dc2626; font-weight: 700; }
+
+    .tip-card-mini {
+      background: var(--card-bg); border: 1px solid var(--card-border);
+      border-radius: 14px; padding: 14px 16px;
+      transition: all 0.2s; text-decoration: none; display: block;
+    }
+    .tip-card-mini:hover { border-color: var(--green); transform: translateY(-2px); }
+
+    .skeleton { background: linear-gradient(90deg, var(--card-border) 25%, var(--green-light) 50%, var(--card-border) 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; border-radius: 14px; }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+    .pop-tag {
+      padding: 6px 16px; border-radius: 99px; font-size: 0.8rem; font-weight: 600;
+      border: 1.5px solid var(--card-border); color: var(--text-sub);
+      background: var(--card-bg); cursor: pointer; transition: all 0.2s; white-space: nowrap;
+    }
+    .pop-tag:hover { border-color: var(--green); color: var(--green); background: var(--green-light); }
+
+    .stat-pill {
+      background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25);
+      border-radius: 99px; padding: 6px 16px; color: #fff;
+      font-size: 0.8rem; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;
+    }
+
+    .filter-btn {
+      background: var(--tag-bg); border: 1.5px solid var(--card-border);
+      color: var(--text-sub); transition: all 0.2s; font-size: 0.8rem; font-weight: 600;
+      padding: 6px 16px; border-radius: 99px; white-space: nowrap;
+    }
+    .filter-btn:hover { border-color: var(--green); color: var(--green); }
+  </style>
+</head>
+<body>
+
+<!-- ===== SIDEBAR OVERLAY ===== -->
+<div id="sidebar-overlay" onclick="closeSidebar()"></div>
+
+<!-- ===== SIDEBAR ===== -->
+<aside id="sidebar">
+  <!-- Header -->
+  <div class="px-5 py-5 flex items-center justify-between" style="border-bottom: 1px solid var(--card-border)">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-2xl bg-green-100 flex items-center justify-center text-xl">🩺</div>
+      <div>
+        <h1 class="font-bold text-base" style="color: var(--text-main); font-family: 'Lora', serif;">MTI</h1>
+        <p class="text-xs" style="color: var(--text-muted)">Healthcare Dashboard</p>
+      </div>
+    </div>
+    <button onclick="closeSidebar()" class="w-8 h-8 rounded-full flex items-center justify-center" style="background:var(--tag-bg);color:var(--text-muted)">✕</button>
+  </div>
+
+  <!-- User -->
+  <div class="px-5 py-4" style="border-bottom: 1px solid var(--card-border)">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-2xl bg-green-600 text-white flex items-center justify-center font-bold text-lg">
+        {{ request.user.username|first|upper }}
+      </div>
+      <div>
+        <p class="font-semibold text-sm" style="color: var(--text-main)">{{ request.user.username }}</p>
+        <p class="text-xs" style="color: var(--text-muted)">Administrator</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Menu -->
+  <div class="p-4 space-y-1 flex-1 overflow-y-auto">
+    <a href="{% url 'home' %}" class="sidebar-link">
+      <span class="text-lg">🏠</span> Dashboard
+    </a>
+    <a href="{% url 'food_substitute' %}" class="sidebar-link active">
+      <span class="text-lg">🥗</span> Food Substitute
+    </a>
+    {% if request.user.is_superuser %}
+    <a href="/admin/" target="_blank" class="sidebar-link">
+      <span class="text-lg">⚙️</span> Admin Panel
+    </a>
+    {% endif %}
+  </div>
+
+  <!-- Footer -->
+  <div class="p-4 space-y-2" style="border-top: 1px solid var(--card-border)">
+    <button onclick="toggleDark()" class="sidebar-link w-full">
+      <span id="sidebar-moon" class="text-lg">🌙</span>
+      <span>Dark Mode</span>
+      <span id="dark-status" class="ml-auto text-xs" style="color:var(--text-muted)">Off</span>
+    </button>
+    <a href="{% url 'logout' %}" class="flex items-center gap-3 px-4 py-3 rounded-2xl border text-sm font-semibold transition" style="border-color:#fecaca;color:#ef4444">
+      <span>🚪</span> Keluar
+    </a>
+  </div>
+</aside>
+
+<!-- ===== NAVBAR ===== -->
+<nav>
+  <div class="max-w-5xl mx-auto px-4 py-3 flex items-center gap-3">
+    <!-- Hamburger Button -->
+    <button onclick="openSidebar()" class="hamburger-btn" aria-label="Menu">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+      </svg>
+    </button>
+
+    <!-- Logo + Title -->
+    <div class="flex items-center gap-2 flex-1">
+      <span class="text-xl">🥗</span>
+      <span class="font-bold text-base sm:text-lg" style="color:var(--text-main); font-family: 'Lora', serif;">Food Substitute Finder</span>
+    </div>
+
+    <!-- Dark mode toggle -->
+    <div class="flex items-center gap-2">
+      <button onclick="toggleDark()" class="hamburger-btn" title="Toggle Dark Mode">
+        <svg id="icon-moon" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12.79A9 9 0 1111.21 3a7 7 0 009.79 9.79z"/></svg>
+        <svg id="icon-sun" class="w-4 h-4 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707M17.657 17.657l-.707-.707M6.343 6.343l-.707-.707M12 8a4 4 0 100 8 4 4 0 000-8z"/></svg>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero-gradient py-14 px-4">
+  <div class="max-w-5xl mx-auto text-center">
+    <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/15 text-white text-sm font-medium mb-4 border border-white/20">
+      🌿 Berbasis Database Admin
+    </div>
+    <h1 class="text-3xl sm:text-4xl font-bold text-white mb-3" style="font-family:'Lora',serif">Pencari Pengganti Makanan Sehat</h1>
+    <p class="text-green-100 text-base max-w-xl mx-auto mb-8">Ketik makanan yang ingin kamu kurangi, kami carikan alternatif yang lebih sehat lengkap dengan artikel tips terkait.</p>
+
+    <!-- SEARCH BAR -->
+    <div class="search-wrap">
+      <svg class="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 z-10" style="color:#16a34a" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+      </svg>
+      <input type="text" id="searchBox" placeholder="Contoh: Nasi Putih, Gula, Minyak Goreng…" class="search-box" autocomplete="off"/>
+      <button onclick="clearSearch()" id="clearBtn" class="absolute right-4 top-1/2 -translate-y-1/2 text-xl hidden" style="color:var(--text-muted)">✕</button>
+      <div class="suggest-box" id="suggestBox"></div>
+    </div>
+
+    <div class="flex flex-wrap justify-center gap-3 mt-6">
+      <div class="stat-pill">🍽️ <span id="total-foods">...</span> Makanan</div>
+      <div class="stat-pill">✅ Data dari Admin</div>
+      <div class="stat-pill">📋 Artikel Terkait</div>
+    </div>
+  </div>
+</section>
+
+<!-- MAIN -->
+<div class="max-w-5xl mx-auto px-4 py-10">
+
+  <!-- POPULAR SEARCHES -->
+  <div class="mb-8" id="popularSection">
+    <p class="text-sm font-semibold mb-3" style="color:var(--text-muted)">🔍 Coba cari:</p>
+    <div class="flex flex-wrap gap-2" id="popularTags"></div>
+  </div>
+
+  <!-- LOADING -->
+  <div id="loadingState" class="hidden space-y-4">
+    <div class="skeleton h-24"></div>
+    <div class="skeleton h-24"></div>
+    <div class="skeleton h-20"></div>
+  </div>
+
+  <!-- BEFORE SEARCH -->
+  <div id="beforeState" class="card p-12 text-center">
+    <div class="text-6xl mb-4">🥦</div>
+    <h3 class="text-xl font-bold mb-2" style="color:var(--text-main)">Cari Pengganti Makanan</h3>
+    <p class="text-sm" style="color:var(--text-muted)">Ketik nama makanan di kolom pencarian di atas untuk menemukan alternatif yang lebih sehat.</p>
+  </div>
+
+  <!-- NO RESULT -->
+  <div id="noResult" class="card p-12 text-center hidden">
+    <div class="text-5xl mb-4">😕</div>
+    <h3 class="text-xl font-bold mb-2" style="color:var(--text-main)">Makanan Tidak Ditemukan</h3>
+    <p class="text-sm mb-4" style="color:var(--text-muted)">Belum ada data pengganti untuk "<strong id="noResultQuery"></strong>".</p>
+    <p class="text-xs" style="color:var(--text-muted)">Admin dapat menambahkan data melalui Django Admin → Pengganti Makanan.</p>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="resultState" class="hidden">
+    <div class="flex items-center justify-between mb-5">
+      <div>
+        <p class="text-sm" style="color:var(--text-muted)">Hasil untuk: <strong style="color:var(--green)" id="resultQuery"></strong></p>
+        <p class="text-xs mt-0.5" style="color:var(--text-muted)"><span id="resultCount">0</span> alternatif ditemukan</p>
+      </div>
+    </div>
+
+    <div id="resultGrid" class="space-y-4 mb-10"></div>
+
+    <div id="relatedSection" class="hidden">
+      <h3 class="font-bold text-lg mb-4" style="color:var(--text-main); font-family:'Lora',serif">📋 Artikel Tips Terkait</h3>
+      <div id="relatedGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+    </div>
+  </div>
+</div>
+
+<footer class="py-6 text-center text-xs border-t mt-10" style="border-color:var(--card-border);color:var(--text-muted)">
+  © 2026 MTI — Food Substitute Finder berbasis database
+</footer>
+
+<script>
+  let allFoods = [];
+  let debounceTimer;
+
+  // ===== SIDEBAR =====
+  function openSidebar() {
+    document.getElementById('sidebar').classList.add('open');
+    document.getElementById('sidebar-overlay').classList.add('active');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeSidebar() {
+    document.getElementById('sidebar').classList.remove('open');
+    document.getElementById('sidebar-overlay').classList.remove('active');
+    document.body.style.overflow = '';
+  }
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSidebar(); });
+
+  // ===== DARK MODE =====
+  function toggleDark() {
+    const isDark = document.documentElement.classList.toggle('dark');
+    document.getElementById('icon-moon').classList.toggle('hidden', isDark);
+    document.getElementById('icon-sun').classList.toggle('hidden', !isDark);
+    document.getElementById('sidebar-moon').textContent = isDark ? '☀️' : '🌙';
+    document.getElementById('dark-status').textContent = isDark ? 'On' : 'Off';
+    localStorage.setItem('darkMode', isDark ? '1' : '0');
+  }
+  if (localStorage.getItem('darkMode') === '1') {
+    document.documentElement.classList.add('dark');
+    document.getElementById('icon-moon').classList.add('hidden');
+    document.getElementById('icon-sun').classList.remove('hidden');
+    document.getElementById('sidebar-moon').textContent = '☀️';
+    document.getElementById('dark-status').textContent = 'On';
+  }
+
+  // ===== LOAD ALL FOODS =====
+  async function loadAllFoods() {
+    try {
+      const resp = await fetch("{% url 'food_all_api' %}");
+      const data = await resp.json();
+      allFoods = data.foods || [];
+      document.getElementById('total-foods').textContent = allFoods.length;
+
+      const unique = [...new Set(allFoods.map(f => f.food_name))].slice(0, 8);
+      const container = document.getElementById('popularTags');
+      container.innerHTML = unique.map(name => `
+        <button class="pop-tag" onclick="doSearch('${name}')">${name}</button>
+      `).join('');
+    } catch (e) {
+      document.getElementById('total-foods').textContent = '0';
+    }
+  }
+
+  // ===== SEARCH =====
+  const searchBox = document.getElementById('searchBox');
+
+  searchBox.addEventListener('input', function() {
+    const q = this.value.trim();
+    document.getElementById('clearBtn').classList.toggle('hidden', q.length === 0);
+
+    if (q.length >= 1) {
+      const matches = allFoods.filter(f =>
+        f.food_name.toLowerCase().includes(q.toLowerCase()) ||
+        f.healthy_alternative.toLowerCase().includes(q.toLowerCase())
+      ).slice(0, 6);
+
+      const box = document.getElementById('suggestBox');
+      if (matches.length > 0) {
+        box.innerHTML = matches.map(f => `
+          <div class="suggest-item" onclick="doSearch('${f.food_name}')">
+            <span class="text-xl">${f.food_icon}</span>
+            <span style="color:var(--text-main);font-weight:600">${f.food_name}</span>
+            <span style="color:var(--text-muted);font-size:0.8rem">→ ${f.alternative_icon} ${f.healthy_alternative}</span>
+          </div>
+        `).join('');
+        box.style.display = 'block';
+      } else {
+        box.style.display = 'none';
+      }
+    } else {
+      document.getElementById('suggestBox').style.display = 'none';
+    }
+
+    clearTimeout(debounceTimer);
+    if (q.length >= 2) {
+      debounceTimer = setTimeout(() => doSearch(q), 500);
+    }
+  });
+
+  searchBox.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      clearTimeout(debounceTimer);
+      doSearch(searchBox.value.trim());
+    }
+  });
+
+  document.addEventListener('click', e => {
+    if (!searchBox.contains(e.target)) document.getElementById('suggestBox').style.display = 'none';
+  });
+
+  function clearSearch() {
+    searchBox.value = '';
+    document.getElementById('clearBtn').classList.add('hidden');
+    document.getElementById('suggestBox').style.display = 'none';
+    showState('before');
+  }
+
+  async function doSearch(query) {
+    if (!query) return;
+    searchBox.value = query;
+    document.getElementById('suggestBox').style.display = 'none';
+    document.getElementById('clearBtn').classList.remove('hidden');
+    document.getElementById('popularSection').style.display = 'none';
+    showState('loading');
+
+    try {
+      const resp = await fetch(`{% url 'food_substitute_api' %}?q=${encodeURIComponent(query)}`);
+      const data = await resp.json();
+      if (data.results.length === 0) {
+        document.getElementById('noResultQuery').textContent = query;
+        showState('noResult');
+        return;
+      }
+      renderResults(data);
+      showState('result');
+    } catch (e) {
+      showState('before');
+    }
+  }
+
+  function renderResults(data) {
+    document.getElementById('resultQuery').textContent = data.query;
+    document.getElementById('resultCount').textContent = data.total;
+
+    const grid = document.getElementById('resultGrid');
+    grid.innerHTML = data.results.map((r, i) => {
+      const calHtml = r.calorie_diff !== 0
+        ? `<span class="${r.calorie_diff < 0 ? 'cal-negative' : 'cal-positive'}">
+             ${r.calorie_diff < 0 ? '↓' : '↑'} ${Math.abs(r.calorie_diff)} kkal/100g
+           </span>`
+        : '';
+      return `
+        <div class="result-card" style="animation-delay:${i*80}ms">
+          <div class="arrow-box mb-4">
+            <div class="food-pill original">
+              <span class="text-xl">${r.food_icon}</span>
+              <span>${r.food_name}</span>
+            </div>
+            <div class="flex items-center gap-2 text-2xl" style="color:var(--green)">→</div>
+            <div class="food-pill alt">
+              <span class="text-xl">${r.alternative_icon}</span>
+              <span>${r.healthy_alternative}</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-3 flex-wrap mb-3">
+            <span class="benefit-badge">${r.benefit_label}</span>
+            ${calHtml}
+          </div>
+          ${r.description ? `<p class="text-sm leading-relaxed" style="color:var(--text-body)">${r.description}</p>` : ''}
+        </div>
+      `;
+    }).join('');
+
+    const relSection = document.getElementById('relatedSection');
+    const relGrid = document.getElementById('relatedGrid');
+    if (data.related_tips && data.related_tips.length > 0) {
+      relGrid.innerHTML = data.related_tips.map(tip => `
+        <a href="${tip.link || '#'}" ${tip.link ? 'target="_blank" rel="noopener"' : 'onclick="return false"'} class="tip-card-mini">
+          <div class="flex items-center gap-3 mb-2">
+            <span class="text-2xl">${tip.icon}</span>
+            <span class="text-xs font-semibold px-2 py-0.5 rounded-full" style="background:var(--green-light);color:var(--green)">${tip.tag}</span>
+            ${tip.source ? `<span class="text-xs" style="color:var(--text-muted)">🔗 ${tip.source}</span>` : ''}
+          </div>
+          <p class="font-semibold text-sm leading-snug mb-1" style="color:var(--text-main)">${tip.title}</p>
+          <p class="text-xs leading-relaxed" style="color:var(--text-muted)">${tip.excerpt}</p>
+          ${tip.link ? `<p class="text-xs mt-2 font-semibold" style="color:var(--green)">Baca artikel ↗</p>` : ''}
+        </a>
+      `).join('');
+      relSection.classList.remove('hidden');
+    } else {
+      relSection.classList.add('hidden');
+    }
+  }
+
+  function showState(state) {
+    document.getElementById('beforeState').classList.toggle('hidden',  state !== 'before');
+    document.getElementById('loadingState').classList.toggle('hidden', state !== 'loading');
+    document.getElementById('noResult').classList.toggle('hidden',     state !== 'noResult');
+    document.getElementById('resultState').classList.toggle('hidden',  state !== 'result');
+  }
+
+  // ===== INIT =====
+  loadAllFoods();
+</script>
+</body>
+</html>
